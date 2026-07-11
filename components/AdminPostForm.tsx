@@ -1,25 +1,28 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, Download, Edit3, Eye, FilePlus2, FileSpreadsheet, Layers3, List, LockKeyhole, LogIn, LogOut, Plus, RefreshCw, Search, Send, Trash2, UsersRound, X } from "lucide-react";
+import { FormEvent, useRef, useState } from "react";
+import { ArrowLeft, Check, Download, Edit3, Eye, FilePlus2, FileSpreadsheet, Home, Layers3, List, LockKeyhole, LogIn, LogOut, Plus, RefreshCw, Search, Send, Trash2, UsersRound, X } from "lucide-react";
 import Link from "next/link";
-import type { Constellation, Post, Signal } from "@/lib/types";
+import type { Constellation, HomeHero, Post, Signal } from "@/lib/types";
 
-type AdminView = "create" | "posts" | "constellations" | "signals";
+type AdminView = "home" | "create" | "posts" | "constellations" | "signals";
 type PostsResponse = { posts?: Post[]; error?: string };
 type ConstellationsResponse = { constellations?: Constellation[]; error?: string };
+type HomeResponse = { hero?: HomeHero; error?: string };
 type SignalsResponse = { signals?: Signal[]; total?: number; page?: number; pageSize?: number; totalPages?: number; interests?: string[]; error?: string };
 
 export function AdminPostForm() {
   const formRef = useRef<HTMLFormElement>(null);
+  const homeFormRef = useRef<HTMLFormElement>(null);
   const constellationFormRef = useRef<HTMLFormElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<AdminView>("create");
+  const [view, setView] = useState<AdminView>("home");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [authenticated, setAuthenticated] = useState(false);
   const [sending, setSending] = useState(false);
   const [loadingPosts, setLoadingPosts] = useState(false);
+  const [loadingHome, setLoadingHome] = useState(false);
   const [loadingConstellations, setLoadingConstellations] = useState(false);
   const [loadingSignals, setLoadingSignals] = useState(false);
   const [deletingSlug, setDeletingSlug] = useState("");
@@ -29,6 +32,7 @@ export function AdminPostForm() {
   const [successMessage, setSuccessMessage] = useState("");
   const [editingPost, setEditingPost] = useState<Post | null>(null);
   const [editingConstellation, setEditingConstellation] = useState<Constellation | null>(null);
+  const [homeHero, setHomeHero] = useState<HomeHero | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [constellations, setConstellations] = useState<Constellation[]>([]);
   const [signals, setSignals] = useState<Signal[]>([]);
@@ -42,6 +46,7 @@ export function AdminPostForm() {
   const [signalTotalPages, setSignalTotalPages] = useState(1);
   const [signalPageSize, setSignalPageSize] = useState(10);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [homeImageFile, setHomeImageFile] = useState<File | null>(null);
   const [constellationImageFile, setConstellationImageFile] = useState<File | null>(null);
 
   function adminHeaders() {
@@ -74,6 +79,11 @@ export function AdminPostForm() {
     setEditingPost(null);
   }
 
+  function resetHomeForm() {
+    homeFormRef.current?.reset();
+    setHomeImageFile(null);
+  }
+
   function resetConstellationForm() {
     constellationFormRef.current?.reset();
     setConstellationImageFile(null);
@@ -91,31 +101,15 @@ export function AdminPostForm() {
     clearMessages();
     if (nextView === "create") resetConstellationForm();
     if (nextView === "constellations") resetArticleForm();
+    if (nextView === "home" && !homeHero) void loadHome();
   }
-
-  function populateArticleForm(post: Post) {
-    const form = formRef.current;
-    if (!form) return;
-    (form.elements.namedItem("constellation") as HTMLSelectElement).value = post.constellation;
-    (form.elements.namedItem("title") as HTMLInputElement).value = post.title;
-    (form.elements.namedItem("date") as HTMLInputElement).value = inputDate(post);
-    (form.elements.namedItem("readTime") as HTMLInputElement).value = post.readTime;
-    (form.elements.namedItem("summary") as HTMLTextAreaElement).value = post.summary;
-    const imageInput = form.elements.namedItem("imageFile") as HTMLInputElement | null;
-    if (imageInput) imageInput.value = "";
-    if (editorRef.current) editorRef.current.innerHTML = post.content.join("");
-    setTimeout(() => form.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
-  }
-
-  useEffect(() => {
-    if (view === "create" && editingPost) populateArticleForm(editingPost);
-  }, [view, editingPost]);
 
   function startEdit(post: Post) {
     setView("create");
     setEditingPost(post);
     clearMessages();
     setImageFile(null);
+    setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
   }
 
   function startEditConstellation(constellation: Constellation) {
@@ -147,6 +141,23 @@ export function AdminPostForm() {
       if (message.includes("sesion")) setAuthenticated(false);
     } finally {
       setLoadingPosts(false);
+    }
+  }
+
+  async function loadHome() {
+    setLoadingHome(true);
+    try {
+      const response = await fetch("/api/admin/home", { headers: adminHeaders(), cache: "no-store" });
+      const result = await response.json() as HomeResponse;
+      if (!response.ok || !result.hero) throw new Error(result.error || "No se pudo cargar la seccion de inicio.");
+      setHomeHero(result.hero);
+      setHomeImageFile(null);
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "No se pudo cargar la seccion de inicio.";
+      setError(message);
+      if (message.includes("sesion")) setAuthenticated(false);
+    } finally {
+      setLoadingHome(false);
     }
   }
 
@@ -239,9 +250,39 @@ export function AdminPostForm() {
       if (!response.ok || !result.authenticated) throw new Error(result.error || "No se pudo iniciar sesion.");
       setAuthenticated(true);
       clearMessages();
-      setTimeout(() => { void loadPosts(); void loadConstellations(); void loadSignals(1); }, 0);
+      setTimeout(() => { void loadHome(); void loadPosts(); void loadConstellations(); void loadSignals(1); }, 0);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo iniciar sesion.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function submitHome(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const body: Record<string, unknown> = Object.fromEntries(form.entries());
+    body.copy = String(form.get("copy") || "").split(/\n\s*\n/).map(item => item.trim()).filter(Boolean);
+    setSending(true);
+    clearMessages();
+    try {
+      if (homeHero) body.image = homeHero.image;
+      if (homeImageFile) body.image = await uploadImage(homeImageFile);
+      const response = await fetch("/api/admin/home", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...adminHeaders() },
+        body: JSON.stringify(body),
+      });
+      const result = await response.json() as HomeResponse;
+      if (!response.ok || !result.hero) throw new Error(result.error || "No se pudo actualizar la seccion de inicio.");
+      setHomeHero(result.hero);
+      setHomeImageFile(null);
+      setSuccessMessage("Inicio actualizado");
+      homeFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "No se pudo guardar la seccion de inicio.";
+      setError(message);
+      if (message.includes("sesion")) setAuthenticated(false);
     } finally {
       setSending(false);
     }
@@ -354,6 +395,7 @@ export function AdminPostForm() {
     setError("");
     setCreatedSlug("");
     setSuccessMessage("");
+    setHomeHero(null);
     setPosts([]);
     setConstellations([]);
     setSignals([]);
@@ -366,6 +408,7 @@ export function AdminPostForm() {
     setSignalTotal(0);
     setSignalTotalPages(1);
     resetArticleForm();
+    resetHomeForm();
     resetConstellationForm();
   }
 
@@ -376,9 +419,10 @@ export function AdminPostForm() {
       {error && <div className="admin-error">{error}</div>}
       <form className="admin-form admin-login-form" onSubmit={login}><section><h2>Iniciar sesion</h2><label>Usuario<input required value={username} onChange={event => setUsername(event.target.value)} autoComplete="username" placeholder="Usuario de administrador" /></label><label>Contrasena<input type="password" required value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" placeholder="Contrasena" /></label></section><button className="button-primary" disabled={sending} type="submit">{sending ? "Validando..." : "Ingresar"} {!sending && <LogIn />}</button></form>
     </> : <>
-      <header><span className="kicker">THE STARDUST NETWORK - ADMIN</span><h1>Panel editorial</h1><p>Administra articulos y constelaciones desde este menu.</p></header>
+      <header><span className="kicker">THE STARDUST NETWORK - ADMIN</span><h1>Panel editorial</h1><p>Administra inicio, articulos y constelaciones desde este menu.</p></header>
       <nav className="admin-menu" aria-label="Menu de administracion">
-        <button type="button" className={view === "create" ? "active" : ""} onClick={() => switchView("create")}><FilePlus2 /> Crear nuevo articulo</button>
+        <button type="button" className={view === "home" ? "active" : ""} onClick={() => switchView("home")}><Home /> Editar inicio</button>
+        <button type="button" className={view === "create" ? "active" : ""} onClick={() => { resetArticleForm(); switchView("create"); }}><FilePlus2 /> Crear nuevo articulo</button>
         <button type="button" className={view === "posts" ? "active" : ""} onClick={() => switchView("posts")}><List /> Ver articulos</button>
         <button type="button" className={view === "constellations" ? "active" : ""} onClick={() => switchView("constellations")}><Layers3 /> Ver constelaciones</button>
         <button type="button" className={view === "signals" ? "active" : ""} onClick={() => switchView("signals")}><UsersRound /> Ver registros</button>
@@ -387,9 +431,24 @@ export function AdminPostForm() {
       {successMessage && !createdSlug && <div className="admin-success"><Check /><div><b>{successMessage}</b><span>Los cambios fueron guardados.</span></div></div>}
       {error && <div className="admin-error">{error}</div>}
 
-      {view === "create" && <form ref={formRef} className="admin-form" onSubmit={submitArticle}>
-        <section><h2>{editingPost ? "Editar articulo" : "Crear nuevo articulo"}</h2><label>Constelacion<select name="constellation" required defaultValue=""><option value="" disabled>Selecciona donde publicar</option>{constellations.map(item => <option value={item.slug} key={item.slug}>{item.title}</option>)}</select><small>El articulo aparecera automaticamente dentro de esta constelacion.</small></label><label>Titulo<input name="title" required minLength={5} maxLength={140} placeholder="Titulo del articulo" /></label><div className="admin-row admin-row-two"><label>Fecha<input name="date" type="date" required /></label><label>Tiempo de lectura<input name="readTime" required maxLength={20} placeholder="6 min" /></label></div><label>Resumen<textarea name="summary" required minLength={10} maxLength={300} rows={3} placeholder="Una introduccion breve para la tarjeta." /></label></section>
-        <section><h2>Contenido</h2><label>Texto del articulo <small>Puedes pegar texto desde Word o Google Docs. Se conservaran negritas, cursivas, subtitulos, listas y citas.</small><div ref={editorRef} className="admin-rich-editor" contentEditable role="textbox" aria-label="Texto del articulo" data-placeholder="Escribe o pega aqui el contenido del articulo." /></label><label>Imagen <small>{editingPost ? "Opcional: selecciona una imagen solo si deseas reemplazar la actual." : "Opcional: JPG, PNG o WebP de hasta 5 MB."}</small><input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setImageFile(event.target.files?.[0] || null)} /></label></section>
+      {view === "home" && <form key={homeHero ? `${homeHero.title}-${homeHero.highlightedTitle}-${homeHero.image}` : "home-loading"} ref={homeFormRef} className="admin-form" onSubmit={submitHome}>
+        <section><h2>Editar seccion de inicio</h2>
+          {loadingHome && <p className="admin-empty">Cargando seccion de inicio...</p>}
+          <label>Etiqueta superior<input name="eyebrow" required minLength={3} maxLength={120} placeholder="Una red humana de origen cosmico" defaultValue={homeHero?.eyebrow || ""} /></label>
+          <div className="admin-row admin-row-two"><label>Titulo principal<input name="title" required minLength={3} maxLength={120} placeholder="Bienvenido a" defaultValue={homeHero?.title || ""} /></label><label>Palabra destacada<input name="highlightedTitle" required minLength={2} maxLength={120} placeholder="Stardust" defaultValue={homeHero?.highlightedTitle || ""} /></label></div>
+          <label>Texto principal <small>Separa los parrafos con una linea en blanco.</small><textarea name="copy" required minLength={10} maxLength={2200} rows={8} placeholder="Texto de bienvenida" defaultValue={homeHero?.copy.join("\n\n") || ""} /></label>
+          <div className="admin-row admin-row-two"><label>Boton principal<input name="primaryLabel" required maxLength={80} placeholder="Explorar constelaciones" defaultValue={homeHero?.primaryLabel || ""} /></label><label>Enlace principal<input name="primaryHref" required maxLength={300} placeholder="#constelaciones" defaultValue={homeHero?.primaryHref || ""} /></label></div>
+          <div className="admin-row admin-row-two"><label>Boton secundario<input name="secondaryLabel" required maxLength={80} placeholder="Unirme a la comunidad" defaultValue={homeHero?.secondaryLabel || ""} /></label><label>Enlace secundario<input name="secondaryHref" required maxLength={300} placeholder="#unirme" defaultValue={homeHero?.secondaryHref || ""} /></label></div>
+          <div className="admin-row admin-row-two"><label>Etiqueta inferior<input name="scrollLabel" required maxLength={40} placeholder="DESCUBRE" defaultValue={homeHero?.scrollLabel || ""} /></label><label>Enlace inferior<input name="scrollHref" required maxLength={300} placeholder="#proposito" defaultValue={homeHero?.scrollHref || ""} /></label></div>
+          <label>Descripcion de imagen<input name="imageAlt" required maxLength={180} placeholder="Descripcion breve para accesibilidad" defaultValue={homeHero?.imageAlt || ""} /></label>
+          <label>Imagen de fondo <small>Opcional: selecciona una imagen solo si deseas reemplazar la actual.</small><input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setHomeImageFile(event.target.files?.[0] || null)} /></label>
+        </section>
+        <div className="admin-form-actions"><button type="button" onClick={loadHome} disabled={loadingHome}><RefreshCw /> {loadingHome ? "Cargando..." : "Recargar"}</button><button className="button-primary" disabled={sending || loadingHome || !homeHero} type="submit">{sending ? "Guardando..." : "Guardar inicio"} {!sending && <Send />}</button></div>
+      </form>}
+
+      {view === "create" && <form key={editingPost?.slug || "new-article"} ref={formRef} className="admin-form" onSubmit={submitArticle}>
+        <section><h2>{editingPost ? "Editar articulo" : "Crear nuevo articulo"}</h2><label>Constelacion<select name="constellation" required defaultValue={editingPost?.constellation || ""}><option value="" disabled>Selecciona donde publicar</option>{constellations.map(item => <option value={item.slug} key={item.slug}>{item.title}</option>)}</select><small>El articulo aparecera automaticamente dentro de esta constelacion.</small></label><label>Titulo<input name="title" required minLength={5} maxLength={140} placeholder="Titulo del articulo" defaultValue={editingPost?.title || ""} /></label><div className="admin-row admin-row-two"><label>Fecha<input name="date" type="date" required defaultValue={editingPost ? inputDate(editingPost) : ""} /></label><label>Tiempo de lectura<input name="readTime" required maxLength={20} placeholder="6 min" defaultValue={editingPost?.readTime || ""} /></label></div><label>Resumen<textarea name="summary" required minLength={10} maxLength={300} rows={3} placeholder="Una introduccion breve para la tarjeta." defaultValue={editingPost?.summary || ""} /></label></section>
+        <section><h2>Contenido</h2><label>Texto del articulo <small>Puedes pegar texto desde Word o Google Docs. Se conservaran negritas, cursivas, subtitulos, listas y citas.</small><div ref={editorRef} className="admin-rich-editor" contentEditable role="textbox" aria-label="Texto del articulo" data-placeholder="Escribe o pega aqui el contenido del articulo." dangerouslySetInnerHTML={{ __html: editingPost?.content.join("") || "" }} /></label><label>Imagen <small>{editingPost ? "Opcional: selecciona una imagen solo si deseas reemplazar la actual." : "Opcional: JPG, PNG o WebP de hasta 5 MB."}</small><input name="imageFile" type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setImageFile(event.target.files?.[0] || null)} /></label></section>
         <div className="admin-form-actions">{editingPost && <button className="admin-cancel-edit" type="button" onClick={() => { resetArticleForm(); clearMessages(); }}><X /> Cancelar edicion</button>}<button className="button-primary" disabled={sending} type="submit">{sending ? editingPost ? "Guardando..." : "Publicando..." : editingPost ? "Guardar cambios" : "Publicar articulo"} {!sending && <Send />}</button></div>
       </form>}
 

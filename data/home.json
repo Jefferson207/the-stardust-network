@@ -1,0 +1,18 @@
+{
+  "eyebrow": "Una red humana de origen cosmico",
+  "title": "Bienvenido a",
+  "highlightedTitle": "Stardust",
+  "copy": [
+    "A veces, la prisa del mundo nos obliga a mirar el suelo. Olvidamos nuestros origenes y nuestra esencia.",
+    "Stardust es una red real nacida para recordar que somos polvo de estrellas conscientes. No estamos solos en este universo inmenso. Estamos aqui para construir un refugio donde brille el amor de decision, el respeto, la solidaridad, la fidelidad y la libertad.",
+    "Levantemos la mirada, caminemos juntos y ayudanos a entregar esta luz."
+  ],
+  "primaryLabel": "Explorar constelaciones",
+  "primaryHref": "#constelaciones",
+  "secondaryLabel": "Unirme a la comunidad",
+  "secondaryHref": "#unirme",
+  "image": "/stardust-constellations.png",
+  "imageAlt": "Galaxia violeta atravesada por constelaciones luminosas",
+  "scrollLabel": "DESCUBRE",
+  "scrollHref": "#proposito"
+}

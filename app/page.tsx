@@ -7,6 +7,7 @@ import { MotionReveal } from "@/components/MotionReveal";
 import { ContactForm } from "@/components/ContactForm";
 import { getPosts } from "@/lib/posts";
 import { getConstellations } from "@/lib/constellations";
+import { getHomeHero } from "@/lib/home";
 import { JsonLd } from "@/components/JsonLd";
 import { absoluteUrl, postPublishedDate, rssAlternates, siteConfig } from "@/lib/seo";
 
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [posts, constellations] = await Promise.all([getPosts(), getConstellations()]);
+  const [posts, constellations, hero] = await Promise.all([getPosts(), getConstellations(), getHomeHero()]);
   const articlesCount = posts.length;
   const today = todayInPeru();
   const todayArticlesCount = posts.filter(post => postPublishedDate(post) === today).length;
@@ -69,15 +70,15 @@ export default async function Home() {
       <span>{articlesNotice}</span>
     </Link>}
     <section id="inicio" className="hero cosmic-hero">
-      <Image src="/stardust-constellations.png" fill priority alt="Galaxia violeta atravesada por constelaciones luminosas" sizes="100vw" className="hero-bg" />
+      <Image src={hero.image} fill priority alt={hero.imageAlt} sizes="100vw" className="hero-bg" />
       <div className="hero-shade" /><Stars />
       <div className="hero-content">
-        <div className="eyebrow"><Sparkles size={13} /> Una red humana de origen cósmico</div>
-        <h1>Bienvenido a<br /><em>Stardust</em></h1>
-        <div className="hero-copy"><p>A veces, la prisa del mundo nos obliga a mirar el suelo. Olvidamos nuestros orígenes y nuestra esencia.</p><p>Stardust es una red real nacida para recordar que somos polvo de estrellas conscientes. No estamos solos en este universo inmenso. Estamos aquí para construir un refugio donde brille el amor de decisión, el respeto, la solidaridad, la fidelidad y la libertad.</p><p>Levantemos la mirada, caminemos juntos y ayúdanos a entregar esta luz.</p></div>
-        <div className="hero-actions"><Link className="button-primary" href="#constelaciones">Explorar constelaciones <ArrowDown size={17} /></Link><Link className="button-ghost join-button" href="#unirme"><span><Users size={14} /></span> Unirme a la comunidad</Link></div>
+        <div className="eyebrow"><Sparkles size={13} /> {hero.eyebrow}</div>
+        <h1>{hero.title}<br /><em>{hero.highlightedTitle}</em></h1>
+        <div className="hero-copy">{hero.copy.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+        <div className="hero-actions"><Link className="button-primary" href={hero.primaryHref}>{hero.primaryLabel} <ArrowDown size={17} /></Link><Link className="button-ghost join-button" href={hero.secondaryHref}><span><Users size={14} /></span> {hero.secondaryLabel}</Link></div>
       </div>
-      <a href="#proposito" className="scroll-hint"><span>DESCUBRE</span><ArrowDown size={15} /></a>
+      <a href={hero.scrollHref} className="scroll-hint"><span>{hero.scrollLabel}</span><ArrowDown size={15} /></a>
     </section>
 
     <section id="proposito" className="section purpose-section"><div className="section-inner purpose-grid">
