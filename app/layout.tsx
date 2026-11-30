@@ -10,7 +10,8 @@ import "./stars-motion.css";
 
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 const space = Space_Grotesk({ subsets: ["latin"], variable: "--font-space" });
-export const dynamic = "force-dynamic";
+// Se genera una vez y queda en caché; se renueva al guardar cambios (y cada 10 min).
+export const revalidate = 600;
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#050817", colorScheme: "dark" };
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),

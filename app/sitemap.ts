@@ -3,7 +3,8 @@ import { getPosts } from "@/lib/posts";
 import { getConstellations } from "@/lib/constellations";
 import { absoluteUrl, postPublishedDate } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Se genera una vez y queda en caché; se renueva al guardar cambios (y cada 10 min).
+export const revalidate = 600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [posts, constellations] = await Promise.all([getPosts(), getConstellations()]);

@@ -1,3 +1,4 @@
+import { cached } from "@/lib/cache";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Constellation } from "@/lib/types";
@@ -27,7 +28,7 @@ export async function getSeedConstellations(): Promise<Constellation[]> {
   return JSON.parse(content) as Constellation[];
 }
 
-export async function getConstellations(): Promise<Constellation[]> {
+async function readConstellations(): Promise<Constellation[]> {
   const seedConstellations = await getSeedConstellations();
   if (!redisUrl || !redisToken) return seedConstellations;
 
@@ -60,3 +61,6 @@ export async function saveConstellations(constellations: Constellation[]) {
   await writeQueue;
   if (writeError) throw writeError;
 }
+
+/** Lectura con caché (se renueva al guardar cambios). */
+export const getConstellations = cached(readConstellations, "getConstellations");

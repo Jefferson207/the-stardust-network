@@ -1,7 +1,8 @@
 import { getPosts } from "@/lib/posts";
 import { absoluteUrl, postPublishedDate, siteConfig } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Se genera una vez y queda en caché; se renueva al guardar cambios (y cada 10 min).
+export const revalidate = 600;
 
 function escapeXml(value: string) {
   return value.replace(/[<>&'\"]/g, character => ({

@@ -12,7 +12,12 @@ import { JsonLd } from "@/components/JsonLd";
 import { absoluteUrl, postPublishedDate, rssAlternates, siteConfig } from "@/lib/seo";
 
 const typedComments = comments as Comment[];
-export const dynamic = "force-dynamic";
+// Se genera una vez y queda en caché; se renueva al guardar cambios (y cada 10 min).
+export const revalidate = 600;
+export const dynamicParams = true;
+export function generateStaticParams() {
+  return [];
+}
 function stripHtml(value: string) {
   return value.replace(/<[^>]*>/g, " ");
 }

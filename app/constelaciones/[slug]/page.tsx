@@ -11,7 +11,10 @@ import { ArticleImage } from "@/components/ArticleImage";
 import { JsonLd } from "@/components/JsonLd";
 import { absoluteUrl, rssAlternates, siteConfig } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Se genera una vez y queda en caché; se renueva al guardar cambios (y cada 10 min).
+export const revalidate = 600;
+export const dynamicParams = true;
+
 export async function generateStaticParams() {
   const constellations = await getConstellations();
   return constellations.map(({ slug }) => ({ slug }));

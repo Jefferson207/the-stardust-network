@@ -1,10 +1,11 @@
+import { cached } from "@/lib/cache";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Post } from "@/lib/types";
 
 export const postsPath = path.join(process.cwd(), "data", "posts.json");
 
-export async function getPosts(): Promise<Post[]> {
+async function readPosts(): Promise<Post[]> {
   const content = await readFile(postsPath, "utf8");
   const seedPosts = JSON.parse(content) as Post[];
   const redisUrl = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
@@ -44,3 +45,6 @@ export async function getPosts(): Promise<Post[]> {
     return seedPosts;
   }
 }
+
+/** Lectura con caché (se renueva al guardar cambios). */
+export const getPosts = cached(readPosts, "getPosts");

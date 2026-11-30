@@ -1,3 +1,4 @@
+import { cached } from "@/lib/cache";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Signal } from "@/lib/types";
@@ -27,7 +28,7 @@ async function readLocalSignals(): Promise<Signal[]> {
   return JSON.parse(content) as Signal[];
 }
 
-export async function getSignals(): Promise<Signal[]> {
+async function readSignals(): Promise<Signal[]> {
   if (redisUrl && redisToken) {
     const stored = await redisCommand<string[]>(["LRANGE", signalsKey, 0, -1]);
     return (stored ?? []).flatMap(value => {
@@ -57,3 +58,6 @@ export async function storeSignal(signal: Signal) {
   await writeQueue;
   if (writeError) throw writeError;
 }
+
+/** Lectura con caché (se renueva al guardar cambios). */
+export const getSignals = cached(readSignals, "getSignals");

@@ -1,3 +1,4 @@
+import { withRefresh } from "@/lib/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { getConstellations, saveConstellations } from "@/lib/constellations";
 import type { Constellation } from "@/lib/types";
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   const authError = ensureAdmin(request);
   if (authError) return authError;
 
@@ -77,7 +78,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   const authError = ensureAdmin(request);
   if (authError) return authError;
 
@@ -112,7 +113,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   const authError = ensureAdmin(request);
   if (authError) return authError;
 
@@ -132,3 +133,9 @@ export async function DELETE(request: NextRequest) {
     return storageError(error);
   }
 }
+
+export const POST = withRefresh(handlePOST);
+
+export const PUT = withRefresh(handlePUT);
+
+export const DELETE = withRefresh(handleDELETE);

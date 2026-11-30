@@ -11,7 +11,8 @@ import { getHomeHero } from "@/lib/home";
 import { JsonLd } from "@/components/JsonLd";
 import { absoluteUrl, postPublishedDate, rssAlternates, siteConfig } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Se genera una vez y queda en caché; se renueva al guardar cambios (y cada 10 min).
+export const revalidate = 600;
 const todayInPeru = () => {
   const parts = new Intl.DateTimeFormat("en", { day: "2-digit", month: "2-digit", timeZone: "America/Lima", year: "numeric" }).formatToParts(new Date());
   const values = Object.fromEntries(parts.map(part => [part.type, part.value]));

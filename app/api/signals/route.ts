@@ -1,3 +1,4 @@
+import { withRefresh } from "@/lib/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { storeSignal } from "@/lib/signals";
 import type { Signal } from "@/lib/types";
@@ -13,7 +14,7 @@ function validEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     const name = clean(body.name, 80);
@@ -44,3 +45,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: missing ? "El almacenamiento de mensajes no esta configurado." : "No se pudo enviar tu senal." }, { status: missing ? 503 : 500 });
   }
 }
+
+export const POST = withRefresh(handlePOST);

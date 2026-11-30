@@ -1,3 +1,4 @@
+import { withRefresh } from "@/lib/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   try {
     const body = await request.json();
     const postSlug = clean(body.postSlug, 120);
@@ -97,3 +98,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "No se pudo guardar el comentario." }, { status: 500 });
   }
 }
+
+export const POST = withRefresh(handlePOST);

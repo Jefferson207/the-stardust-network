@@ -1,3 +1,4 @@
+import { cached } from "@/lib/cache";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { HomeHero } from "@/lib/types";
@@ -27,7 +28,7 @@ export async function getSeedHomeHero(): Promise<HomeHero> {
   return JSON.parse(content) as HomeHero;
 }
 
-export async function getHomeHero(): Promise<HomeHero> {
+async function readHomeHero(): Promise<HomeHero> {
   const seedHomeHero = await getSeedHomeHero();
   if (!redisUrl || !redisToken) return seedHomeHero;
 
@@ -60,3 +61,6 @@ export async function saveHomeHero(hero: HomeHero) {
   await writeQueue;
   if (writeError) throw writeError;
 }
+
+/** Lectura con caché (se renueva al guardar cambios). */
+export const getHomeHero = cached(readHomeHero, "getHomeHero");

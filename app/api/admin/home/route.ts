@@ -1,3 +1,4 @@
+import { withRefresh } from "@/lib/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuthConfigured, validAdminCredentials } from "@/lib/admin-auth";
 import { getHomeHero, saveHomeHero } from "@/lib/home";
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   const authError = ensureAdmin(request);
   if (authError) return authError;
 
@@ -84,3 +85,5 @@ export async function PUT(request: NextRequest) {
     return storageError(error);
   }
 }
+
+export const PUT = withRefresh(handlePUT);

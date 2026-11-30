@@ -1,3 +1,4 @@
+import { withRefresh } from "@/lib/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { writeFile } from "node:fs/promises";
 import { getPosts, postsPath } from "@/lib/posts";
@@ -177,7 +178,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
+async function handlePOST(request: NextRequest) {
   if (!adminAuthConfigured()) return NextResponse.json({ error: "Falta configurar ADMIN_PASSWORD en el servidor." }, { status: 503 });
   if (!validRequestCredentials(request)) return NextResponse.json({ error: "La sesion de administrador no es valida." }, { status: 401 });
 
@@ -226,7 +227,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function PUT(request: NextRequest) {
+async function handlePUT(request: NextRequest) {
   if (!adminAuthConfigured()) return NextResponse.json({ error: "Falta configurar ADMIN_PASSWORD en el servidor." }, { status: 503 });
   if (!validRequestCredentials(request)) return NextResponse.json({ error: "La sesion de administrador no es valida." }, { status: 401 });
 
@@ -276,7 +277,7 @@ export async function PUT(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function handleDELETE(request: NextRequest) {
   if (!adminAuthConfigured()) return NextResponse.json({ error: "Falta configurar ADMIN_PASSWORD en el servidor." }, { status: 503 });
   if (!validRequestCredentials(request)) return NextResponse.json({ error: "La sesion de administrador no es valida." }, { status: 401 });
 
@@ -294,3 +295,9 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: missing ? "El almacenamiento de articulos no esta configurado." : "No se pudo eliminar el articulo." }, { status: missing ? 503 : 500 });
   }
 }
+
+export const POST = withRefresh(handlePOST);
+
+export const PUT = withRefresh(handlePUT);
+
+export const DELETE = withRefresh(handleDELETE);

@@ -1,10 +1,11 @@
+import { cached } from "@/lib/cache";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Comment } from "@/lib/types";
 
 const commentsPath = path.join(process.cwd(), "data", "comments.json");
 
-export async function getComments(): Promise<Comment[]> {
+async function readComments(): Promise<Comment[]> {
   const seed = JSON.parse(await readFile(commentsPath, "utf8")) as Comment[];
   const redisUrl = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
   const redisToken = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -21,3 +22,6 @@ export async function getComments(): Promise<Comment[]> {
     return seed;
   }
 }
+
+/** Lectura con caché (se renueva al guardar cambios). */
+export const getComments = cached(readComments, "getComments");
